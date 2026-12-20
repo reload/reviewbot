@@ -37,7 +37,14 @@ func Handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hook, _ := github.New(github.Options.Secret(githubSecret))
+	hook, err := github.New(github.Options.Secret(githubSecret))
+	if err != nil {
+		log.Printf("Could not set up the GitHub webhook: %s", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+
+		return
+	}
+
 	payload, err := hook.Parse(r, github.PullRequestEvent, github.PingEvent)
 
 	if errors.Is(err, github.ErrMissingHubSignatureHeader) {
