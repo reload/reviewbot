@@ -14,6 +14,9 @@ jobs:
   build_and_test:
     name: Build and test
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - name: Setup Go
@@ -22,4 +25,9 @@ jobs:
           go-version-file: webhook/go.mod
       - name: go test
         working-directory: webhook
-        run: go test --verbose -race -cover -covermode=atomic ./...
+        run: go test --verbose -race -cover -covermode=atomic -coverprofile=coverage.txt ./...
+      - name: Upload coverage report to Codecov
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: webhook/coverage.txt
