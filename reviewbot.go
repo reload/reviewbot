@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -16,9 +17,14 @@ import (
 )
 
 func main() {
-	c := cron.New()
-	_ = c.AddFunc("0 45 8,10,12,14 * * *", run)
-	c.Start()
+	scheduler := cron.New()
+
+	err := scheduler.AddFunc("0 45 8,10,12,14 * * *", run)
+	if err != nil {
+		panic(err)
+	}
+
+	scheduler.Start()
 
 	select {}
 }
@@ -44,32 +50,36 @@ func run() {
 	}
 
 	err = send(str)
-
 	if err != nil {
 		panic(err)
 	}
 }
 
+const (
+	christmasEve = 24
+	newYearsEve  = 31
+)
+
+var errSend = errors.New("error sending notification")
+
 func workCalendar() *cal.BusinessCalendar {
-	c := cal.NewBusinessCalendar()
+	calendar := cal.NewBusinessCalendar()
 
-	c.AddHoliday(dk.Holidays...)
+	calendar.AddHoliday(dk.Holidays...)
 
-	//nolint:exhaustivestruct
-	c.AddHoliday(&cal.Holiday{
+	calendar.AddHoliday(&cal.Holiday{
 		Month: time.December,
-		Day:   24, //nolint:gomnd
+		Day:   christmasEve,
 		Func:  cal.CalcDayOfMonth,
 	})
 
-	//nolint:exhaustivestruct
-	c.AddHoliday(&cal.Holiday{
+	calendar.AddHoliday(&cal.Holiday{
 		Month: time.December,
-		Day:   31, //nolint:gomnd
+		Day:   newYearsEve,
 		Func:  cal.CalcDayOfMonth,
 	})
 
-	return c
+	return calendar
 }
 
 func send(message string) error {
@@ -85,10 +95,11 @@ func send(message string) error {
 		"topic": fmt.Sprintf("%d-%02d-%02d", t.Year(), t.Month(), t.Day()),
 	}
 
-	errs := notify.Send(message, &params)
-
-	if len(errs) > 0 {
-		return fmt.Errorf("error creating notification sender(s): %v", errs) //nolint:goerr113
+	// Send returns one entry per service, and the entry is nil when
+	// the service succeeded. errors.Join drops the nil entries.
+	err = errors.Join(notify.Send(message, &params)...)
+	if err != nil {
+		return fmt.Errorf("%w: %w", errSend, err)
 	}
 
 	return nil

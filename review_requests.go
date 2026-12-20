@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 
 	"github.com/shurcooL/githubv4"
@@ -39,9 +40,8 @@ func reviewRequests() ([]edge, int, error) {
 	var query query
 
 	err := client.Query(context.Background(), &query, nil)
-
 	if err != nil {
-		return []edge{}, 0, err
+		return []edge{}, 0, fmt.Errorf("query GitHub for review requests: %w", err)
 	}
 
 	return query.Search.Edges, query.Search.IssueCount, nil

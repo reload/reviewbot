@@ -14,6 +14,7 @@ func format(edges []edge, count int) (string, error) {
 	switch {
 	case count <= 0:
 		fmt.Fprintf(buf, "No pull requests needs review.\n")
+
 		return buf.String(), nil
 
 	case count == 1:
@@ -24,7 +25,6 @@ func format(edges []edge, count int) (string, error) {
 	}
 
 	tmpl, err := template.New("pr").Parse("\n * {{.Repository.NameWithOwner}}#{{.Number}}: **[{{.Title}}]({{.URL}})**")
-
 	if err != nil {
 		return buf.String(), err
 	}
