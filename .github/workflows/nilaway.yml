@@ -1,0 +1,39 @@
+---
+name: Nilaway
+
+on:
+  - push
+
+permissions:
+  contents: read
+
+jobs:
+  reviewbot:
+    name: Nilaway
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Run nilaway
+        run: go tool nilaway ./...
+
+  webhook:
+    name: Nilaway (webhook)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      # The webhook module stays on Go 1.21 for Google Cloud Functions gen 1,
+      # so it cannot hold nilaway as a tool. The root module pins the
+      # nilaway version, and its newer Go builds the binary.
+      - name: Setup Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build nilaway
+        run: go build -o "$RUNNER_TEMP/nilaway" go.uber.org/nilaway/cmd/nilaway
+      - name: Run nilaway
+        working-directory: webhook
+        run: '"$RUNNER_TEMP/nilaway" ./...'
