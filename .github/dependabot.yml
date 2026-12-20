@@ -8,6 +8,10 @@ updates:
       time: '04:00'
       timezone: Europe/Copenhagen
     open-pull-requests-limit: 10
+    ignore:
+      # v3 does not support the gen 1 function in release-webhook.yml.
+      - dependency-name: google-github-actions/deploy-cloud-functions
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: "/"
     schedule:
