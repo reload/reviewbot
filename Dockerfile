@@ -10,8 +10,7 @@ RUN apk --no-cache add git=~2
 
 COPY *.go go.mod go.sum /build/
 
-RUN go version
-RUN go build
+RUN go version && go build
 
 FROM scratch
 
